@@ -1,0 +1,24 @@
+FROM apache/airflow:2.7.0-python3.10
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+USER airflow
+
+# Устанавливаем зависимости отдельно для кэширования
+RUN pip install --no-cache-dir \
+    scikit-learn \
+    pandas \
+    numpy \
+    "mlflow==2.9.0" \
+    python-dotenv \
+    scipy
+
+# PyCaret ставим отдельно (тяжёлый пакет)
+RUN pip install --no-cache-dir pycaret
+
+# Фиксим конфликт версий после PyCaret
+# pydantic <2.0 для Airflow 2.7, mlflow 2.9.0 для совместимости с PyCaret
+RUN pip install --no-cache-dir "pydantic>=1.10.0,<2.0.0" "mlflow==2.9.0"

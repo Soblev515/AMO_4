@@ -1,0 +1,37 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Установка системных зависимостей для LightGBM и других ML библиотек
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Установка Python зависимостей
+# ВАЖНО: MLflow закреплён на версии 2.x для совместимости с PyCaret log_experiment
+COPY requirements.txt .
+RUN pip install --no-cache-dir \
+    flask \
+    flask-cors \
+    "mlflow>=2.9.0,<3.0.0" \
+    scikit-learn \
+    pandas \
+    numpy \
+    python-dotenv \
+    pycaret \
+    lightgbm
+
+# Копирование кода приложения
+COPY app/ app/
+COPY src/ src/
+COPY .env .
+
+# Установка переменных окружения
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
+
+# Открытие порта
+EXPOSE 5001
+
+# Запуск Flask приложения
+CMD ["python", "app/flask_app.py"]
